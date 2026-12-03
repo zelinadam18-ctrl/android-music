@@ -129,6 +129,8 @@ object FeedbackGenerator {
                     val played = playedPitch(step.detectedIndex)
                     messages += if (played == null) {
                         "We couldn't hear note ${step.expectedIndex + 1} clearly."
+                    } else if (step.octave) {
+                        "You played $played where ${expected[step.expectedIndex]} was expected (note ${step.expectedIndex + 1}): the right note, in the wrong octave."
                     } else {
                         "You played $played where ${expected[step.expectedIndex]} was expected (note ${step.expectedIndex + 1})."
                     }

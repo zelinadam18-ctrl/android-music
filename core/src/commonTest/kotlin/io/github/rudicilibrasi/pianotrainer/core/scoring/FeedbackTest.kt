@@ -51,9 +51,16 @@ class FeedbackTest {
     @Test
     fun oneWrongNote() {
         val result = feedback(played("C4 D4 E4 E4 G4 A4 G4"))
-        assertEquals("You scored 94/100. The next phrase is now unlocked.", result.summary)
+        assertEquals("You scored 79/100. The next phrase is now unlocked.", result.summary)
         assertEquals("You played 6 out of 7 notes correctly.", result.wentWell.first())
         assertEquals(listOf("You played E4 where F4 was expected (note 4)."), result.toImprove)
+    }
+
+    @Test
+    fun rightNoteWrongOctave() {
+        val result = feedback(played("C4 D4 E4 F5 G4 A4 G4"))
+        assertEquals("You played 6 out of 7 notes correctly.", result.wentWell.first())
+        assertEquals(listOf("You played F5 where F4 was expected (note 4): the right note, in the wrong octave."), result.toImprove)
     }
 
     @Test
