@@ -73,6 +73,18 @@ class NoteDetectorTest {
     fun detectsRestsAndARangeOfOctaves() = assertDetectedExactly("G3/1 R/1 B3/1 D4/1 G4/1 R/0.5 B4/0.5 D5/1 G5/2", 96.0)
 
     @Test
+    fun anOctaveDropIsTheLowerNote() {
+        // Minuet in G (Petzold) in C, bars 3–4: the melody drops from C5 to C4 while C5 still
+        // rings. The C4 is the struck note, not one of its upper harmonics.
+        for (tempo in listOf(80.0, 90.0, 100.0, 110.0, 120.0)) {
+            assertDetectedExactly("A4/1 F4/0.5 G4/0.5 A4/0.5 B4/0.5 C5/1 C4/1 C4/1", tempo)
+        }
+        // The same the other way round, and a twelfth down.
+        assertDetectedExactly("C4/1 C5/1 C4/1 C5/1", 100.0)
+        assertDetectedExactly("G5/1 C4/1 G5/1 C4/1", 100.0)
+    }
+
+    @Test
     fun detectedNotesHaveHighConfidenceAndSmallCents() {
         val (samples, _) = NoteCheck.render(phrase("C4/1 E4/1 G4/1 C5/1"), 100.0, sampleRate)
         val notes = detector.detect(samples)
