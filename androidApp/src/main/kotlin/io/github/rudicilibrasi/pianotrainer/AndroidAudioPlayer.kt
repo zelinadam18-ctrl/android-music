@@ -1,11 +1,15 @@
 package io.github.rudicilibrasi.pianotrainer
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import androidx.core.content.ContextCompat
 import io.github.rudicilibrasi.pianotrainer.audio.AudioPlayer
 import io.github.rudicilibrasi.pianotrainer.audio.PlayerState
 import io.github.rudicilibrasi.pianotrainer.core.audio.Wav
@@ -24,10 +28,18 @@ import java.io.File
 /**
  * Android playback with a static-mode AudioTrack (#22): the whole WAV is handed to the track, so
  * the playback head gives an exact position for the note highlight. Takes transient audio focus
- * and stops if it is lost (a call, another app playing).
+ * and stops if it is lost (a call, another app playing), and stops when headphones are unplugged
+ * so the sound doesn't suddenly come out of the speaker.
  */
 class AndroidAudioPlayer(context: Context) : AudioPlayer {
-    private val audioManager = context.applicationContext.getSystemService(AudioManager::class.java)
+    private val appContext = context.applicationContext
+    private val audioManager = appContext.getSystemService(AudioManager::class.java)
+    private val becomingNoisy = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) stop()
+        }
+    }
+    private var noisyRegistered = false
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -80,6 +92,7 @@ class AndroidAudioPlayer(context: Context) : AudioPlayer {
             return
         }
         track = created
+        registerNoisyReceiver()
         created.play()
         _state.value = PlayerState.Playing
         val frames = pcm.size
@@ -120,8 +133,21 @@ class AndroidAudioPlayer(context: Context) : AudioPlayer {
         }
         track = null
         audioManager.abandonAudioFocusRequest(focusRequest)
+        if (noisyRegistered) {
+            runCatching { appContext.unregisterReceiver(becomingNoisy) }
+            noisyRegistered = false
+        }
         _position.value = null
         if (_state.value == PlayerState.Playing) _state.value = PlayerState.Idle
+    }
+
+    @Synchronized
+    private fun registerNoisyReceiver() {
+        if (noisyRegistered) return
+        val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
+        // A system broadcast, so it still arrives with the receiver not exported to other apps.
+        ContextCompat.registerReceiver(appContext, becomingNoisy, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        noisyRegistered = true
     }
 
     private companion object {
