@@ -1,7 +1,9 @@
 package io.github.rudicilibrasi.pianotrainer.core.analysis
 
 import io.github.rudicilibrasi.pianotrainer.core.dsp.FftPlan
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -94,6 +96,27 @@ class PitchDetector(
         val prefix = DoubleArray(frameSize + 1)
         val d = DoubleArray(maxLag + 1)
         val cmnd = DoubleArray(maxLag + 1)
+
+        /** Blackman window over the frame: low sidelobes, so a strong partial doesn't leak. */
+        private val blackman = DoubleArray(frameSize) { i ->
+            val a = 2 * PI * i / (frameSize - 1)
+            0.42 - 0.5 * cos(a) + 0.08 * cos(2 * a)
+        }
+
+        /** Energy of the frame in [slot] at [hz] (windowed single-bin DFT, Goertzel). */
+        fun toneEnergy(slot: Int, hz: Double): Double {
+            if (hz >= sampleRate / 2.0) return 0.0
+            val frame = x[slot]
+            val coefficient = 2 * cos(2 * PI * hz / sampleRate)
+            var s1 = 0.0
+            var s2 = 0.0
+            for (i in 0 until frameSize) {
+                val s0 = frame[i] * blackman[i] + coefficient * s1 - s2
+                s2 = s1
+                s1 = s0
+            }
+            return s1 * s1 + s2 * s2 - coefficient * s1 * s2
+        }
     }
 
     /** Analyses a whole recording, one [PitchFrame] every [hopSize] samples. */
@@ -191,10 +214,37 @@ class PitchDetector(
         // Walk down to the bottom of this dip.
         while (tau < maxLag && cmnd[tau + 1] < cmnd[tau]) tau++
         tau = preferLongerPeriod(cmnd, tau)
+        tau = withoutLoneSubharmonic(workspace, slot, cmnd, tau)
 
         val period = refine(cmnd, tau)
         val confidence = (1.0 - cmnd[tau]).coerceIn(0.0, 1.0)
         return PitchFrame(timeSeconds, sampleRate / period, confidence)
+    }
+
+    /**
+     * A note whose period is the chosen (long) one has harmonics at every multiple of its
+     * frequency F, odd ones included: a real low note, or one with a weak fundamental, has its
+     * 3rd harmonic. A phone recording often carries a lone component an octave under the note
+     * (about 22 dB down) and nothing at 3F, which makes the note repeat at twice its period
+     * without being an octave lower. So while the chosen period is twice a good shorter dip and
+     * the frame has almost no energy at 3F compared with 2F, the shorter period is the note.
+     */
+    private fun withoutLoneSubharmonic(workspace: Workspace, slot: Int, cmnd: DoubleArray, chosen: Int): Int {
+        var tau = chosen
+        while (true) {
+            val half = (tau + 1) / 2
+            var best = -1
+            for (candidate in half - 2..half + 2) {
+                if (candidate !in minLag..maxLag) continue
+                if (best < 0 || cmnd[candidate] < cmnd[best]) best = candidate
+            }
+            if (best < 0 || cmnd[best] >= threshold) return tau
+            val f = sampleRate.toDouble() / tau
+            val second = workspace.toneEnergy(slot, 2 * f)
+            val third = workspace.toneEnergy(slot, 3 * f)
+            if (third >= second * LONE_SUBHARMONIC_RATIO) return tau
+            tau = best
+        }
     }
 
     /**
@@ -219,6 +269,13 @@ class PitchDetector(
     private companion object {
         const val SUBHARMONIC_RATIO = 0.5
         const val SUBHARMONIC_MARGIN = 0.01
+
+        /**
+         * Energy at the long period's 3rd harmonic below this fraction of its 2nd (30 dB) means
+         * there is no note at that period. Real notes measured −12 to −20 dB; a lone sub-octave
+         * component on a phone recording had −50 dB or nothing.
+         */
+        const val LONE_SUBHARMONIC_RATIO = 1e-3
     }
 
     /**

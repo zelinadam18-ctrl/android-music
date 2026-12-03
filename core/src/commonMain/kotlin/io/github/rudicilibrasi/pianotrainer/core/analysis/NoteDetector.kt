@@ -216,6 +216,11 @@ class NoteDetector(
                 toneEnergy(samples, hz, onset - STRIKE_BEFORE_FROM, onset - STRIKE_BEFORE_TO),
         )
         if (riseDb(k * commonHz) > RINGING_MAX_RISE_DB) return null
+        // The common period sounding about as loudly as the ringing note means a note is really
+        // there (C4 struck under C5, G4 under G5). Under a ringing C4 with a G4 struck, C3 is
+        // only the period they share, 20 dB or more below the C4 on phone recordings.
+        fun after(hz: Double) = toneEnergy(samples, hz, onset + STRIKE_AFTER_FROM, onset + STRIKE_AFTER_TO)
+        if (after(commonHz) >= after(k * commonHz) * dbToRatio(-COMMON_PERIOD_SOUNDING_DB).pow(2)) return null
         // Candidates: the common period itself (an octave or twelfth drop: C4 struck under a
         // ringing C5 is really C4) and its harmonics that aren't the ringing note's. A struck
         // note raises all of its own harmonics, so the struck note is the lowest one that rose
@@ -438,6 +443,9 @@ class NoteDetector(
          * than G4 did.
          */
         const val STRIKE_RISE_SPREAD_DB = 6.0
+
+        /** The common period within this much of the ringing note's level is a real note. */
+        const val COMMON_PERIOD_SOUNDING_DB = 10.0
 
         /** A strong attack: the level rises this much within [ATTACK_SECONDS]… */
         const val ATTACK_RISE_DB = 12.0
