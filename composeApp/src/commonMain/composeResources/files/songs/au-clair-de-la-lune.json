@@ -1,0 +1,20 @@
+{
+  "id": "au-clair-de-la-lune",
+  "title": "Au Clair de la Lune",
+  "composer": null,
+  "tempoBpm": 90,
+  "timeSignature": "4/4",
+  "key": "C major",
+  "source": "traditional",
+  "license": "Public domain",
+  "sourceVerified": false,
+  "arrangerNotes": "Right-hand melody only, from the traditional French song. The first line (\"Au clair de la lune, mon ami Pierrot\") is sung twice at the start; here it is played once before the middle line and once after it. Two phrases per line, split at the half-line.",
+  "phrases": [
+    "C4/1 C4/1 C4/1 D4/1 E4/2 D4/2",
+    "C4/1 E4/1 D4/1 D4/1 C4/4",
+    "D4/1 D4/1 D4/1 D4/1 A3/2 A3/2",
+    "D4/1 C4/1 B3/1 A3/1 G3/4",
+    "C4/1 C4/1 C4/1 D4/1 E4/2 D4/2",
+    "C4/1 E4/1 D4/1 D4/1 C4/4"
+  ]
+}
