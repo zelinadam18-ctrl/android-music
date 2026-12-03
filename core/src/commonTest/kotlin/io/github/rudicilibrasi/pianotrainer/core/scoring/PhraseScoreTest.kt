@@ -59,7 +59,7 @@ class PhraseScoreTest {
         // Every note is there, but backwards.
         val result = score(played("G4 F4 E4 D4 C4"))
         assertEquals(0.2, result.orderAccuracy)
-        assertTrue(result.score < 40, "score ${result.score}")
+        assertEquals(4, result.score) // 0.2^1.5 × (40 + 15 × 0.2) = 3.8, as in docs/scoring.md
     }
 
     @Test
