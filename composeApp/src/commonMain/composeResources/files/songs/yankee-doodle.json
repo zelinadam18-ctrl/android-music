@@ -1,0 +1,18 @@
+{
+  "id": "yankee-doodle",
+  "title": "Yankee Doodle",
+  "composer": null,
+  "tempoBpm": 110,
+  "timeSignature": "4/4",
+  "key": "C major",
+  "source": "traditional",
+  "license": "Public domain",
+  "sourceVerified": false,
+  "arrangerNotes": "The verse, right hand only, in C major, in plain quarter notes. One phrase per two bars, following the lyric lines.",
+  "phrases": [
+    "C4/1 C4/1 D4/1 E4/1 C4/1 E4/1 D4/1 G3/1",
+    "C4/1 C4/1 D4/1 E4/1 C4/2 B3/2",
+    "C4/1 C4/1 D4/1 E4/1 F4/1 E4/1 D4/1 C4/1",
+    "B3/1 G3/1 A3/1 B3/1 C4/2 C4/2"
+  ]
+}
