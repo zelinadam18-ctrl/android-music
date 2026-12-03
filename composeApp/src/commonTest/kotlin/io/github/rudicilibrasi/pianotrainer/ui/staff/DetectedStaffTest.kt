@@ -83,6 +83,17 @@ class DetectedStaffTest {
     }
 
     @Test
+    fun anExtraNotesLabelGoesOnASecondRowSoLabelsDontRunTogether() {
+        val plain = model("C4 D4 E4 F4 G4")
+        val withExtra = model("C4 D4 B4 E4 F4 G4")
+        val extra = withExtra.slots.single { it.mark == PlayedMark.Extra }
+        val others = withExtra.slots.filter { it.mark != PlayedMark.Extra }
+        assertTrue(others.all { withExtra.labelTop(it) == withExtra.labelTop }, "the other labels stay on the first row")
+        assertEquals(withExtra.labelTop + StaffLayout.LABEL_ROW_SPACES, withExtra.labelTop(extra))
+        assertEquals(plain.height + StaffLayout.LABEL_ROW_SPACES, withExtra.height, "one more label row of height")
+    }
+
+    @Test
     fun swappedAndReversedOrderShowMostlyNonCorrectMarks() {
         assertTrue(model("C4 D4 F4 E4 G4").slots.count { it.mark != PlayedMark.Correct } >= 2)
         assertEquals(1, model("G4 F4 E4 D4 C4").slots.count { it.mark == PlayedMark.Correct })
