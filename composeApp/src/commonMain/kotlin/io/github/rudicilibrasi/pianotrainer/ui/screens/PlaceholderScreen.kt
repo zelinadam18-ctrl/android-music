@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 
 class PlaceholderLink(val label: String, val onClick: () -> Unit)
 
@@ -30,7 +31,7 @@ fun PlaceholderScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(heading, style = MaterialTheme.typography.headlineSmall)
+        Text(heading, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.asHeading())
         Text(
             "Placeholder: this screen is built in issue #$issueNumber.",
             style = MaterialTheme.typography.bodyMedium,

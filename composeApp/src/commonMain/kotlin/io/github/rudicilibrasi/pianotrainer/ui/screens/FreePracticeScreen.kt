@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 import io.github.rudicilibrasi.pianotrainer.AppContainer
 import io.github.rudicilibrasi.pianotrainer.audio.AudioPlayer
 import io.github.rudicilibrasi.pianotrainer.audio.AudioRecorder
@@ -218,7 +219,7 @@ fun FreePracticeScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Free practice", style = MaterialTheme.typography.headlineSmall)
+        Text("Free practice", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.asHeading())
         Text(
             "Six random notes to play. Free practice is saved to history but never changes your song progress.",
             style = MaterialTheme.typography.bodyMedium,

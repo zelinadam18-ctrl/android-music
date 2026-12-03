@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 import io.github.rudicilibrasi.pianotrainer.core.music.Song
 import io.github.rudicilibrasi.pianotrainer.core.progress.Progression
 import io.github.rudicilibrasi.pianotrainer.core.progress.SongProgress
@@ -206,7 +207,7 @@ fun SongDetailContent(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(detail.title, style = MaterialTheme.typography.headlineSmall)
+                Text(detail.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.asHeading())
                 detail.composer?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }

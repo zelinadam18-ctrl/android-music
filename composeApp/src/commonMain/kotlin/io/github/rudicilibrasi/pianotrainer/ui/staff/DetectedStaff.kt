@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 import io.github.rudicilibrasi.pianotrainer.core.analysis.DetectedNote
 import io.github.rudicilibrasi.pianotrainer.core.music.Phrase
 import io.github.rudicilibrasi.pianotrainer.core.music.TimeSignature
@@ -182,7 +183,7 @@ fun ComparedStaves(
     val model = remember(layout, alignment, detected) { DetectedStaffModel.of(layout, alignment, detected) }
     val scroll = rememberScrollState()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Expected", style = MaterialTheme.typography.labelLarge)
+        Text("Expected", style = MaterialTheme.typography.labelLarge, modifier = Modifier.asHeading())
         // Both staves scroll together, so the notes stay lined up.
         StaffView(
             phrase.events,
@@ -193,7 +194,7 @@ fun ComparedStaves(
             scrollState = scroll,
             minWidthSpaces = model.width,
         )
-        Text("You played", style = MaterialTheme.typography.labelLarge)
+        Text("You played", style = MaterialTheme.typography.labelLarge, modifier = Modifier.asHeading())
         DetectedStaff(model, staffSpace, scroll)
         Text(
             PlayedMark.entries.joinToString(" · ") { "${it.symbol} ${it.spoken}" },

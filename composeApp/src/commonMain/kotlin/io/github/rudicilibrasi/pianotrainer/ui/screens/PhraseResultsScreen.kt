@@ -24,6 +24,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 import io.github.rudicilibrasi.pianotrainer.AppContainer
 import io.github.rudicilibrasi.pianotrainer.core.music.Phrase
 import io.github.rudicilibrasi.pianotrainer.core.music.Song
@@ -254,7 +255,7 @@ fun PhraseResultsContent(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(detail.title, style = MaterialTheme.typography.titleLarge)
+        Text(detail.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.asHeading())
         Text("${detail.score}/100", style = MaterialTheme.typography.displayMedium)
         state.unlockText?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
         detail.components.forEach { (name, value) -> Text("$name: $value", style = MaterialTheme.typography.bodyLarge) }
@@ -269,11 +270,11 @@ fun PhraseResultsContent(
 
         Text(detail.summary, style = MaterialTheme.typography.titleMedium)
         if (detail.wentWell.isNotEmpty()) {
-            Text("What went well", style = MaterialTheme.typography.titleSmall)
+            Text("What went well", style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
             detail.wentWell.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
         }
         if (detail.toImprove.isNotEmpty()) {
-            Text("What to improve", style = MaterialTheme.typography.titleSmall)
+            Text("What to improve", style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
             detail.toImprove.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
         }
 
