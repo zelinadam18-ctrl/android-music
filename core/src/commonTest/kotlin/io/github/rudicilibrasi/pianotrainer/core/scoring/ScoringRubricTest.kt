@@ -65,15 +65,16 @@ class ScoringRubricTest {
         Case("15% faster", 90..100) { n, _ -> Performance(n, tempoFactor = 1 / 1.15) },
         Case("30% slower", 85..98) { n, _ -> Performance(n, tempoFactor = 1.3) },
         Case("rubato (slows 20%)", 85..100) { n, _ -> Performance(n, rubato = 0.2) },
-        Case("1-beat hesitation", 65..92, pending = true) { n, _ -> Performance(n.mapIndexed { i, p -> if (i >= n.size / 2) p.copy(startBeat = p.startBeat + 1) else p }) },
-        Case("uneven rhythm", 55..88, pending = true) { n, _ ->
+        Case("1-beat hesitation", 65..92) { n, _ -> Performance(n.mapIndexed { i, p -> if (i >= n.size / 2) p.copy(startBeat = p.startBeat + 1) else p }) },
+        // Each note up to 0.3 beat early or late, scaled down for short notes so notes stay in order.
+        Case("uneven rhythm", 55..90) { n, _ ->
             val r = Random(7)
-            Performance(n.mapIndexed { i, p -> if (i == 0) p else p.copy(startBeat = p.startBeat + (r.nextDouble() - 0.5) * 0.6) })
+            Performance(n.mapIndexed { i, p -> if (i == 0) p else p.copy(startBeat = p.startBeat + (r.nextDouble() - 0.5) * 0.6 * minOf(1.0, n[i - 1].beats, p.beats)) })
         },
-        Case("one wrong note", 65..89, pending = true) { n, _ -> Performance(n.mapIndexed { i, p -> if (i == 2) p.copy(midi = p.midi + 2) else p }) },
-        Case("two wrong notes", 40..75, pending = true) { n, _ -> Performance(n.mapIndexed { i, p -> if (i == 2 || i == n.size - 2) p.copy(midi = p.midi + 2) else p }) },
-        Case("one missed note", 65..89, pending = true) { n, _ -> Performance(n.filterIndexed { i, _ -> i != n.size / 2 }) },
-        Case("one extra note", 75..93, pending = true) { n, _ ->
+        Case("one wrong note", 65..89) { n, _ -> Performance(n.mapIndexed { i, p -> if (i == 2) p.copy(midi = p.midi + 2) else p }) },
+        Case("two wrong notes", 40..75) { n, _ -> Performance(n.mapIndexed { i, p -> if (i == 2 || i == n.size - 2) p.copy(midi = p.midi + 2) else p }) },
+        Case("one missed note", 65..89) { n, _ -> Performance(n.filterIndexed { i, _ -> i != n.size / 2 }) },
+        Case("one extra note", 75..93) { n, _ ->
             // Squeezed into the second half of the first note that lasts a beat or more.
             val k = n.indexOfFirst { it.beats >= 1.0 }
             val extra = Played(n[k].midi - 3, n[k].startBeat + n[k].beats * 0.5, n[k].beats * 0.4)
@@ -83,11 +84,11 @@ class ScoringRubricTest {
             val k = (1 until n.size - 1).first { n[it].midi != n[it + 1].midi }
             Performance(n.mapIndexed { i, p -> when (i) { k -> p.copy(midi = n[k + 1].midi); k + 1 -> p.copy(midi = n[k].midi); else -> p } })
         },
-        Case("last note an octave up", 75..92, pending = true) { n, _ -> Performance(n.mapIndexed { i, p -> if (i == n.size - 1) p.copy(midi = p.midi + 12) else p }) },
-        Case("whole phrase an octave up", 20..49, pending = true) { n, _ -> Performance(n.map { it.copy(midi = it.midi + 12) }) },
-        Case("stopped halfway", 10..49, pending = true) { n, _ -> Performance(n.take((n.size + 1) / 2)) },
-        Case("played the next phrase", 0..45, pending = true) { _, _ -> error("filled in per subject") },
-        Case("random noodling", 0..35, pending = true) { n, _ ->
+        Case("last note an octave up", 75..92) { n, _ -> Performance(n.mapIndexed { i, p -> if (i == n.size - 1) p.copy(midi = p.midi + 12) else p }) },
+        Case("whole phrase an octave up", 20..49) { n, _ -> Performance(n.map { it.copy(midi = it.midi + 12) }) },
+        Case("stopped halfway", 10..49) { n, _ -> Performance(n.take((n.size + 1) / 2)) },
+        Case("played the next phrase", 0..55) { _, _ -> error("filled in per subject") },
+        Case("random noodling", 0..35) { n, _ ->
             val r = Random(11)
             val white = listOf(55, 57, 59, 60, 62, 64, 65, 67, 69, 71, 72, 74, 76)
             Performance(n.map { it.copy(midi = white[r.nextInt(white.size)]) })

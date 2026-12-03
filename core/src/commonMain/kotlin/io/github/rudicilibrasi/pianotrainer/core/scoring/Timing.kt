@@ -8,11 +8,12 @@ import kotlin.math.sqrt
 /**
  * Tempo and timing of a performance, measured over its matched notes (spec §11).
  *
- * @property matchedCount number of correctly played notes the measures are based on.
+ * @property matchedCount number of notes the measures are based on: the correct notes plus the
+ *   right notes played in the wrong octave ([Alignment.timedPairs]).
  * @property tempoRatio `a` in the fit `userTime = a · expectedTime + b`. Above 1 means the student
  *   played slower than the reference (1.2 is 20% slower). Null with fewer than 2 matched notes.
  * @property offsetMs `b` in the same fit: when the student started, relative to the recording.
- * @property deviationsBeats for each matched note, in [Alignment.matches] order, how early
+ * @property deviationsBeats for each timed note, in [Alignment.timedPairs] order, how early
  *   (negative) or late (positive) it was in beats, after removing the fit. Beats are measured at
  *   the student's own tempo, so playing evenly slower gives deviations of 0.
  * @property timingAccuracy 0–1: 1 minus the mean per-note timing penalty (see [Timing]).
@@ -35,22 +36,24 @@ data class TimingResult(
 /**
  * Measures tempo and timing fairly, without punishing a beginner for playing a bit slower.
  *
- * 1. Fit `userTime = a · expectedTime + b` by least squares over the onsets of matched notes.
- *    `a` is the tempo ratio.
+ * 1. Fit `userTime = a · expectedTime + b` by least squares over the onsets of the timed notes
+ *    (correct notes, and right notes in the wrong octave). `a` is the tempo ratio.
  * 2. For each matched note, the residual from that fit, converted to beats at the student's tempo
  *    (`residualMs / (a · msPerBeat)`), is its timing deviation.
- * 3. Per-note timing penalty: 0 within ±[TIMING_FREE_BEATS] (⅛ beat), rising linearly to 1 at
- *    ±[TIMING_FULL_PENALTY_BEATS] (½ beat) and beyond. Timing accuracy = 1 − mean penalty.
+ * 3. Per-note timing penalty: 0 within ±[TIMING_FREE_BEATS] (⅒ beat), rising linearly to 1 at
+ *    ±[TIMING_FULL_PENALTY_BEATS] (¼ beat) and beyond. Timing accuracy = 1 − mean penalty. A
+ *    tenth of a beat (67 ms at 90 bpm) is more than normal human and detection jitter; a quarter
+ *    of a beat early or late is clearly audible.
  * 4. Rhythm consistency is the spread (standard deviation) of the deviations.
  * 5. Tempo accuracy: no penalty while `|a − 1|` is within [TEMPO_TOLERANCE] (±15%), rising
  *    linearly to a full penalty at [TEMPO_FULL_PENALTY] (±50%) and beyond. A fit that runs
  *    backwards (`a ≤ 0`) gets 0.
  *
- * With fewer than 2 matched notes there is nothing to fit: timing and tempo accuracy are 0.
+ * With fewer than 2 timed notes there is nothing to fit: timing and tempo accuracy are 0.
  */
 object Timing {
-    const val TIMING_FREE_BEATS = 1.0 / 8
-    const val TIMING_FULL_PENALTY_BEATS = 1.0 / 2
+    const val TIMING_FREE_BEATS = 1.0 / 10
+    const val TIMING_FULL_PENALTY_BEATS = 1.0 / 4
     const val TEMPO_TOLERANCE = 0.15
     const val TEMPO_FULL_PENALTY = 0.5
 
@@ -73,13 +76,13 @@ object Timing {
         }
         require(msPerBeat > 0.0) { "msPerBeat must be positive, but was $msPerBeat" }
 
-        val matches = alignment.matches
-        if (matches.size < 2) {
-            return TimingResult(matches.size, null, null, emptyList(), timingAccuracy = 0.0, rhythmSpread = 0.0, tempoAccuracy = 0.0)
+        val pairs = alignment.timedPairs
+        if (pairs.size < 2) {
+            return TimingResult(pairs.size, null, null, emptyList(), timingAccuracy = 0.0, rhythmSpread = 0.0, tempoAccuracy = 0.0)
         }
 
-        val x = matches.map { expectedStartsMs[it.expectedIndex] }
-        val y = matches.map { detected[it.detectedIndex].startMs }
+        val x = pairs.map { (e, _) -> expectedStartsMs[e] }
+        val y = pairs.map { (_, d) -> detected[d].startMs }
         val meanX = x.average()
         val meanY = y.average()
         var sxx = 0.0
@@ -88,12 +91,12 @@ object Timing {
             sxx += (x[k] - meanX) * (x[k] - meanX)
             sxy += (x[k] - meanX) * (y[k] - meanY)
         }
-        // Matched notes are in order and every note has a positive length, so sxx > 0.
+        // Timed notes are in order and every note has a positive length, so sxx > 0.
         val a = sxy / sxx
         val b = meanY - a * meanX
 
         if (a <= 0.0) {
-            return TimingResult(matches.size, a, b, emptyList(), timingAccuracy = 0.0, rhythmSpread = 0.0, tempoAccuracy = 0.0)
+            return TimingResult(pairs.size, a, b, emptyList(), timingAccuracy = 0.0, rhythmSpread = 0.0, tempoAccuracy = 0.0)
         }
 
         val userMsPerBeat = a * msPerBeat
@@ -103,7 +106,7 @@ object Timing {
         val spread = sqrt(deviations.sumOf { (it - meanDeviation) * (it - meanDeviation) } / deviations.size)
 
         return TimingResult(
-            matchedCount = matches.size,
+            matchedCount = pairs.size,
             tempoRatio = a,
             offsetMs = b,
             deviationsBeats = deviations,

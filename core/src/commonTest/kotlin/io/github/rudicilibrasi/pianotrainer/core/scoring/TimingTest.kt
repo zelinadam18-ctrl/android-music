@@ -124,12 +124,12 @@ class TimingTest {
     }
 
     @Test
-    fun timingPenaltyRampsFromAnEighthToAHalfBeat() {
+    fun timingPenaltyRampsFromATenthToAQuarterBeat() {
         assertEquals(0.0, Timing.timingPenalty(0.0))
-        assertEquals(0.0, Timing.timingPenalty(0.125))
-        assertEquals(0.0, Timing.timingPenalty(-0.125))
-        assertClose(0.5, Timing.timingPenalty(0.3125))
-        assertEquals(1.0, Timing.timingPenalty(0.5))
+        assertEquals(0.0, Timing.timingPenalty(0.1))
+        assertEquals(0.0, Timing.timingPenalty(-0.1))
+        assertClose(0.5, Timing.timingPenalty(0.175))
+        assertEquals(1.0, Timing.timingPenalty(0.25))
         assertEquals(1.0, Timing.timingPenalty(-2.0))
     }
 }

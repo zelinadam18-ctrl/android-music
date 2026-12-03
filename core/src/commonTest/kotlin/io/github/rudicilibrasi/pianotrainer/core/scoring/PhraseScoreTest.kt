@@ -63,11 +63,40 @@ class PhraseScoreTest {
     }
 
     @Test
-    fun aWrongNoteCostsItsShareOfNoteAccuracy() {
+    fun aWrongNoteCostsMoreThanItsShare() {
         val result = score(played("C4 D4 A4 F4 G4"))
         assertEquals(0.8, result.noteAccuracy)
         assertEquals(1.0, result.orderAccuracy)
-        assertEquals(91, result.score) // 45 × 0.8 + 20 + 20 + 15 = 91
+        assertEquals(72, result.score) // 0.8^1.5 × (40 + 15 + 30 + 15) = 71.55: unlocks, far from a star
+    }
+
+    @Test
+    fun theRightNoteInTheWrongOctaveEarnsHalf() {
+        val result = score(played("C4 D4 E5 F4 G4"))
+        assertEquals(1, result.alignment.octaveCount)
+        assertEquals(0.9, result.noteAccuracy)
+        assertEquals(1.0, result.orderAccuracy)
+        assertEquals(5, result.timing.matchedCount, "an octave error still counts for rhythm")
+        assertEquals(85, result.score) // 0.9^1.5 × 100 = 85.4
+    }
+
+    @Test
+    fun aWholePhraseInTheWrongOctaveDoesNotUnlock() {
+        val result = score(played("C5 D5 E5 F5 G5"))
+        assertEquals(0.5, result.noteAccuracy)
+        assertEquals(1.0, result.orderAccuracy)
+        assertEquals(35, result.score) // 0.5^1.5 × 100 = 35.4
+        assertTrue(result.score < Progression.UNLOCK_SCORE)
+    }
+
+    @Test
+    fun stoppingHalfwayDoesNotUnlock() {
+        // Perfect rhythm and tempo over the notes that were played can't make up for the rest.
+        val result = score(played("C4 D4 E4"))
+        assertEquals(1.0, result.timingAccuracy)
+        assertEquals(1.0, result.tempoAccuracy)
+        assertEquals(46, result.score) // 0.6^1.5 × 100 = 46.5
+        assertTrue(result.score < Progression.UNLOCK_SCORE)
     }
 
     @Test
@@ -124,6 +153,6 @@ class PhraseScoreTest {
 
     @Test
     fun weightsAddUpTo100() {
-        assertEquals(100, PhraseScorer.NOTE_WEIGHT + PhraseScorer.ORDER_WEIGHT + PhraseScorer.TIMING_WEIGHT + PhraseScorer.TEMPO_WEIGHT)
+        assertEquals(100, PhraseScorer.BASE_WEIGHT + PhraseScorer.ORDER_WEIGHT + PhraseScorer.TIMING_WEIGHT + PhraseScorer.TEMPO_WEIGHT)
     }
 }
