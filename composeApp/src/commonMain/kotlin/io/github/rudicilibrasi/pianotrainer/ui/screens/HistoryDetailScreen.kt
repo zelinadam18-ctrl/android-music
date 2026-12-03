@@ -37,6 +37,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import io.github.rudicilibrasi.pianotrainer.database.Attempt
 import io.github.rudicilibrasi.pianotrainer.database.AttemptHistory
+import io.github.rudicilibrasi.pianotrainer.ui.staff.ComparedStaves
 import io.github.rudicilibrasi.pianotrainer.ui.staff.StaffView
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -231,14 +232,29 @@ fun HistoryDetailContent(
         detail.versionNote?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary) }
         detail.trend?.let { PhraseTrendView(it) }
 
-        Text("Expected", style = MaterialTheme.typography.titleMedium)
-        Text(detail.expectedLetters, style = MaterialTheme.typography.bodyLarge)
-        if (detail.expectedStaff.isNotEmpty()) {
-            StaffView(detail.expectedStaff, timeSignature = detail.timeSignature, phraseStartBeat = detail.phraseStartBeat, pickupBeats = detail.pickupBeats)
+        if (comparison != null) {
+            // The same marked staves as the results screen (#44): each played note lined up under
+            // the note it was matched to, marked correct, wrong, missed, extra or not heard clearly.
+            Text("Expected: ${detail.expectedLetters}", style = MaterialTheme.typography.bodyLarge)
+            Text("You played: ${detail.detectedLetters}", style = MaterialTheme.typography.bodyLarge)
+            ComparedStaves(
+                comparison.phrase,
+                comparison.score.alignment,
+                comparison.detected,
+                timeSignature = detail.timeSignature,
+                pickupBeats = detail.pickupBeats,
+            )
+        } else {
+            // Free practice, or a song whose notes have changed since: no alignment to mark.
+            Text("Expected", style = MaterialTheme.typography.titleMedium)
+            Text(detail.expectedLetters, style = MaterialTheme.typography.bodyLarge)
+            if (detail.expectedStaff.isNotEmpty()) {
+                StaffView(detail.expectedStaff, timeSignature = detail.timeSignature, phraseStartBeat = detail.phraseStartBeat, pickupBeats = detail.pickupBeats)
+            }
+            Text("You played", style = MaterialTheme.typography.titleMedium)
+            Text(detail.detectedLetters, style = MaterialTheme.typography.bodyLarge)
+            if (detail.detectedStaff.isNotEmpty()) StaffView(detail.detectedStaff)
         }
-        Text("You played", style = MaterialTheme.typography.titleMedium)
-        Text(detail.detectedLetters, style = MaterialTheme.typography.bodyLarge)
-        if (detail.detectedStaff.isNotEmpty()) StaffView(detail.detectedStaff)
 
         Text(detail.summary, style = MaterialTheme.typography.titleMedium)
         if (detail.wentWell.isNotEmpty()) {
