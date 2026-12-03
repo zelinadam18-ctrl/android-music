@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 import io.github.rudicilibrasi.pianotrainer.AppContainer
 import io.github.rudicilibrasi.pianotrainer.core.analysis.AnalysisResult
 import io.github.rudicilibrasi.pianotrainer.core.analysis.AudioAnalyzer
@@ -370,7 +371,7 @@ fun LessonContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // 1. Song, phrase and note count.
-        Text(lesson.title, style = MaterialTheme.typography.headlineSmall)
+        Text(lesson.title, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.asHeading())
         Text("${lesson.phraseText} · ${lesson.noteCountText}", style = MaterialTheme.typography.titleMedium)
         // 2. The notes in letters.
         NoteLetters(lesson.phrase, highlight)

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 import io.github.rudicilibrasi.pianotrainer.core.analysis.DetectedNote
 import io.github.rudicilibrasi.pianotrainer.core.music.Phrase
 import io.github.rudicilibrasi.pianotrainer.core.music.TimeSignature
@@ -86,8 +87,14 @@ class DetectedStaffModel(
     /** Top of the note-label row, below the lowest played note. */
     val labelTop: Double get() = y(bottomStep) + 0.5
 
-    /** Total height, including the label row. */
-    val height: Double get() = labelTop + StaffLayout.LABEL_ROW_SPACES
+    /** Extra notes sit halfway between two others, with no room for a third label beside theirs. */
+    private val hasExtraLabels: Boolean get() = slots.any { it.mark == PlayedMark.Extra }
+
+    /** Where [slot]'s label goes: extra notes' labels on a second row, so no labels run together. */
+    fun labelTop(slot: PlayedSlot): Double = if (slot.mark == PlayedMark.Extra) labelTop + StaffLayout.LABEL_ROW_SPACES else labelTop
+
+    /** Total height, including the label row (two rows when there are extra notes). */
+    val height: Double get() = labelTop + StaffLayout.LABEL_ROW_SPACES * (if (hasExtraLabels) 2 else 1)
 
     val description: String
         get() = "What you played: " + slots.joinToString(", ") { "${it.label} ${it.mark.spoken}" }
@@ -182,7 +189,7 @@ fun ComparedStaves(
     val model = remember(layout, alignment, detected) { DetectedStaffModel.of(layout, alignment, detected) }
     val scroll = rememberScrollState()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Expected", style = MaterialTheme.typography.labelLarge)
+        Text("Expected", style = MaterialTheme.typography.labelLarge, modifier = Modifier.asHeading())
         // Both staves scroll together, so the notes stay lined up.
         StaffView(
             phrase.events,
@@ -193,7 +200,7 @@ fun ComparedStaves(
             scrollState = scroll,
             minWidthSpaces = model.width,
         )
-        Text("You played", style = MaterialTheme.typography.labelLarge)
+        Text("You played", style = MaterialTheme.typography.labelLarge, modifier = Modifier.asHeading())
         DetectedStaff(model, staffSpace, scroll)
         Text(
             PlayedMark.entries.joinToString(" · ") { "${it.symbol} ${it.spoken}" },
@@ -249,7 +256,7 @@ private fun DetectedStaff(model: DetectedStaffModel, staffSpace: Dp, scroll: Scr
             val symbolY = minOf(px(model.y(TrebleStaff.TOP_LINE)) - px(1.2), (headY ?: middleY) - px(1.6))
             markSymbol(slot.mark, Offset(x, symbolY), px(0.55), colour, measurer, labelStyle)
             val text = measurer.measure(slot.label, labelStyle.copy(color = colour))
-            drawText(text, topLeft = Offset(x - text.size.width / 2f, px(model.labelTop)))
+            drawText(text, topLeft = Offset(x - text.size.width / 2f, px(model.labelTop(slot))))
         }
     }
 }

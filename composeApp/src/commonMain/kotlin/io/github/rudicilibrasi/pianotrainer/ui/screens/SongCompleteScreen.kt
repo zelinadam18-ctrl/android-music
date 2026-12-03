@@ -26,6 +26,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.rudicilibrasi.pianotrainer.ui.asHeading
 import io.github.rudicilibrasi.pianotrainer.AppContainer
 import io.github.rudicilibrasi.pianotrainer.core.music.Song
 import io.github.rudicilibrasi.pianotrainer.core.progress.Progression
@@ -202,7 +203,7 @@ fun SongCompleteContent(state: SongCompleteState) {
         if (state.starEarned) {
             Icon(Icons.Filled.Star, contentDescription = "Star earned", tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(96.dp))
         }
-        Text(state.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+        Text(state.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.asHeading())
         Text(state.headline, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         state.starText?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         state.overallScore?.let { Text("Overall score: $it/100", style = MaterialTheme.typography.displaySmall, textAlign = TextAlign.Center) }
@@ -210,15 +211,15 @@ fun SongCompleteContent(state: SongCompleteState) {
 
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (state.weakestPhrases.isNotEmpty()) {
-                Text("Lowest scores", style = MaterialTheme.typography.titleSmall)
+                Text("Lowest scores", style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
                 state.weakestPhrases.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
             }
             state.commonMistake?.let {
-                Text("Most common mistake", style = MaterialTheme.typography.titleSmall)
+                Text("Most common mistake", style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
                 Text(it, style = MaterialTheme.typography.bodyMedium)
             }
             if (state.recommendations.isNotEmpty()) {
-                Text("What to do next", style = MaterialTheme.typography.titleSmall)
+                Text("What to do next", style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
                 state.recommendations.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
             }
         }
