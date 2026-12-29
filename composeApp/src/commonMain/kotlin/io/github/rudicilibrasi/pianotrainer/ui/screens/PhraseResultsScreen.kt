@@ -34,6 +34,9 @@ import io.github.rudicilibrasi.pianotrainer.core.scoring.PhraseScorer
 import io.github.rudicilibrasi.pianotrainer.audio.AudioPlayer
 import io.github.rudicilibrasi.pianotrainer.audio.PlayerState
 import io.github.rudicilibrasi.pianotrainer.audio.SilentAudioPlayer
+import io.github.rudicilibrasi.pianotrainer.audio.SilentSpeaker
+import io.github.rudicilibrasi.pianotrainer.audio.Speaker
+import io.github.rudicilibrasi.pianotrainer.audio.SpeakerState
 import io.github.rudicilibrasi.pianotrainer.core.analysis.AudioAnalyzer
 import io.github.rudicilibrasi.pianotrainer.data.AppStorage
 import io.github.rudicilibrasi.pianotrainer.data.ReferenceAudioCache
@@ -132,6 +135,7 @@ class PhraseResultsViewModel(
     private val references: ReferenceAudioCache? = null,
     private val player: AudioPlayer = SilentAudioPlayer(),
     private val analysisDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val speaker: Speaker = SilentSpeaker(),
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<PhraseResultsUiState>(PhraseResultsUiState.Loading)
     val uiState: StateFlow<PhraseResultsUiState> = _uiState.asStateFlow()
@@ -140,12 +144,29 @@ class PhraseResultsViewModel(
     private val _audio = MutableStateFlow<AttemptAudio?>(null)
     val audio: StateFlow<AttemptAudio?> = _audio.asStateFlow()
 
-    fun play(wav: ByteArray) = player.play(wav)
+    fun play(wav: ByteArray) {
+        speaker.stop()
+        player.play(wav)
+    }
 
     val playerState: StateFlow<PlayerState> = player.state
 
+    val speakerState: StateFlow<SpeakerState> = speaker.state
+
+    /** Reads the feedback aloud, or stops if it's already being read. */
+    fun toggleReading() {
+        if (speaker.state.value == SpeakerState.Speaking) {
+            speaker.stop()
+            return
+        }
+        val detail = (_uiState.value as? PhraseResultsUiState.Loaded)?.state?.detail ?: return
+        player.stop()
+        speaker.speak(FeedbackSpeech.of(detail.summary, detail.wentWell, detail.toImprove))
+    }
+
     override fun onCleared() {
         player.stop()
+        speaker.stop()
     }
 
     init {
@@ -200,6 +221,9 @@ class PhraseResultsViewModel(
     }
 }
 
+/** Shown when the feedback can't be read aloud, with what to try next. */
+const val SPEECH_FAILED = "The feedback couldn't be read aloud. Check that an English text-to-speech voice is installed in the phone's settings, then try again."
+
 @Composable
 fun PhraseResultsScreen(
     attemptId: Long,
@@ -212,12 +236,14 @@ fun PhraseResultsScreen(
         PhraseResultsViewModel(
             attemptId, container.songCatalog, container.attemptHistory, container.progress, container.startLesson,
             storage = container.storage, references = container.referenceAudio, player = container.audioPlayer,
+            speaker = container.speaker,
         )
     },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val audio by viewModel.audio.collectAsStateWithLifecycle()
     val playerState by viewModel.playerState.collectAsStateWithLifecycle()
+    val speakerState by viewModel.speakerState.collectAsStateWithLifecycle()
     when (val current = state) {
         PhraseResultsUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         is PhraseResultsUiState.Error -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -236,6 +262,8 @@ fun PhraseResultsScreen(
             audio = audio,
             onPlay = viewModel::play,
             playbackFailed = playerState == PlayerState.Error,
+            speakerState = speakerState,
+            onToggleReading = viewModel::toggleReading,
         )
     }
 }
@@ -249,6 +277,8 @@ fun PhraseResultsContent(
     audio: AttemptAudio? = null,
     onPlay: (ByteArray) -> Unit = {},
     playbackFailed: Boolean = false,
+    speakerState: SpeakerState = SpeakerState.Idle,
+    onToggleReading: () -> Unit = {},
 ) {
     val detail = state.detail
     Column(
@@ -269,6 +299,12 @@ fun PhraseResultsContent(
         message?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
         Text(detail.summary, style = MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick = onToggleReading, modifier = Modifier.fillMaxWidth()) {
+            Text(if (speakerState == SpeakerState.Speaking) "Stop reading" else "Read feedback aloud")
+        }
+        if (speakerState == SpeakerState.Error) {
+            Text(SPEECH_FAILED, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
         if (detail.wentWell.isNotEmpty()) {
             Text("What went well", style = MaterialTheme.typography.titleSmall, modifier = Modifier.asHeading())
             detail.wentWell.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }

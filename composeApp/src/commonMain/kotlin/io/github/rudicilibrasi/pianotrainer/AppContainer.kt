@@ -3,6 +3,7 @@ package io.github.rudicilibrasi.pianotrainer
 import androidx.room.RoomDatabase
 import io.github.rudicilibrasi.pianotrainer.audio.AudioPlayer
 import io.github.rudicilibrasi.pianotrainer.audio.AudioRecorder
+import io.github.rudicilibrasi.pianotrainer.audio.Speaker
 import io.github.rudicilibrasi.pianotrainer.data.AppStorage
 import io.github.rudicilibrasi.pianotrainer.data.ReferenceAudioCache
 import io.github.rudicilibrasi.pianotrainer.data.SongCatalog
@@ -27,6 +28,7 @@ import io.github.rudicilibrasi.pianotrainer.database.buildPianoDatabase
  * @param databaseBuilder the database builder: `databaseBuilder(context)`.
  * @param audioPlayer the player: `AndroidAudioPlayer`.
  * @param audioRecorder the recorder: `AndroidAudioRecorder`.
+ * @param speaker reads feedback aloud: `AndroidSpeaker`.
  * @param openAppSettings opens this app's page in the system Settings, e.g. to allow the microphone.
  * @param storageRoot the app's private folder for WAV files: `context.filesDir`.
  */
@@ -34,6 +36,7 @@ class AppContainer(
     databaseBuilder: RoomDatabase.Builder<PianoDatabase>,
     val audioPlayer: AudioPlayer,
     val audioRecorder: AudioRecorder,
+    val speaker: Speaker,
     val openAppSettings: () -> Unit = {},
     storageRoot: String,
 ) {
