@@ -1,5 +1,7 @@
 package io.github.rudicilibrasi.pianotrainer.ui.screens
 
+import io.github.rudicilibrasi.pianotrainer.audio.Speaker
+import io.github.rudicilibrasi.pianotrainer.audio.SpeakerState
 import io.github.rudicilibrasi.pianotrainer.core.analysis.DetectedNote
 import io.github.rudicilibrasi.pianotrainer.core.music.Pitch
 import io.github.rudicilibrasi.pianotrainer.core.progress.Progression
@@ -8,6 +10,7 @@ import io.github.rudicilibrasi.pianotrainer.data.SongCatalog
 import io.github.rudicilibrasi.pianotrainer.database.AttemptMode
 import io.github.rudicilibrasi.pianotrainer.database.StartLesson
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -128,6 +131,42 @@ class PhraseResultsTest {
         assertNull(state.unlockText)
         assertEquals("Try these notes again", state.retryText)
         assertNull(state.comparison)
+    }
+
+    @Test
+    fun feedbackIsReadAloudUntilStoppedOrARecordingPlays() = runTest {
+        val speaker = FakeSpeaker()
+        val history = FakeAttemptHistory().apply { add(lesson(1, 0, 76)) }
+        val progress = FakeProgress()
+        val viewModel = PhraseResultsViewModel(1, catalog, history, progress, StartLesson(progress), TimeZone.UTC, speaker = speaker)
+        viewModel.toggleReading()
+        assertEquals(emptyList(), speaker.spoken, "nothing to read while loading")
+
+        testScheduler.advanceUntilIdle()
+        val detail = assertIs<PhraseResultsUiState.Loaded>(viewModel.uiState.value).state.detail
+        viewModel.toggleReading()
+        assertEquals(listOf(FeedbackSpeech.of(detail.summary, detail.wentWell, detail.toImprove)), speaker.spoken)
+        assertEquals(SpeakerState.Speaking, viewModel.speakerState.value)
+
+        viewModel.toggleReading()
+        assertEquals(SpeakerState.Idle, viewModel.speakerState.value)
+        assertEquals(1, speaker.spoken.size)
+
+        viewModel.toggleReading()
+        viewModel.play(ByteArray(0))
+        assertEquals(SpeakerState.Idle, viewModel.speakerState.value)
+    }
+
+    private class FakeSpeaker : Speaker {
+        override val state = MutableStateFlow(SpeakerState.Idle)
+        val spoken = ArrayList<List<String>>()
+        override fun speak(sentences: List<String>) {
+            spoken += sentences
+            state.value = SpeakerState.Speaking
+        }
+        override fun stop() {
+            state.value = SpeakerState.Idle
+        }
     }
 
     @Test
